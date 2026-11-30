@@ -211,10 +211,10 @@
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:lineSpacingMultiplier="1.5"
                     android:text="Aplikasi ini membantu Jaksa Peneliti dan pimpinan untuk mengawasi linimasa penanganan perkara secara menyeluruh—mulai dari penerimaan SPDP, koordinasi awal, monitoring berkas Tahap I (P-17), penelitian berkas perkara (P-24), pemenuhan petunjuk (P-19/P-20), hingga penyerahan tanggung jawab tersangka dan barang bukti (Tahap II)—lengkap dengan notifikasi pengingat dini sebelum tenggat waktu kedaluwarsa."
                     android:textColor="#334155"
-                    android:textSize="14sp"
-                    android:lineSpacingMultiplier="1.5" />
+                    android:textSize="14sp" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 
@@ -526,7 +526,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/foto1"
+                            android:src="@drawable/foto3"
                             android:contentDescription="Foto Naufal Fadhil Wibadi" />
                     </com.google.android.material.card.MaterialCardView>
 
@@ -667,7 +667,7 @@
                             android:layout_width="match_parent"
                             android:layout_height="match_parent"
                             android:scaleType="centerCrop"
-                            android:src="@drawable/foto3"
+                            android:src="@drawable/foto1"
                             android:contentDescription="Foto M Dheny Kurniawand" />
                     </com.google.android.material.card.MaterialCardView>
 

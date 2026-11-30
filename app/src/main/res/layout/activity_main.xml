@@ -48,10 +48,10 @@
 
                 <ImageView
                     android:id="@+id/imgLogo"
-                    android:layout_width="54dp"
-                    android:layout_height="54dp"
+                    android:layout_width="82dp"
+                    android:layout_height="82dp"
                     android:layout_gravity="center"
-                    android:src="@drawable/logo_kejaksaan"
+                    android:src="@drawable/knoku_logoo"
                     android:scaleType="fitCenter"
                     android:contentDescription="Logo Kejaksaan RI" />
             </com.google.android.material.card.MaterialCardView>
@@ -62,7 +62,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:text="SIPETA"
+                android:text="KN OKU"
                 android:textColor="#0F172A"
                 android:textSize="28sp"
                 android:textStyle="bold"

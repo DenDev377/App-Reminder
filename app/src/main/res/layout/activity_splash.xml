@@ -78,14 +78,6 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent">
 
-        <ImageView
-            android:id="@+id/ivSplashLogo"
-            android:layout_width="22dp"
-            android:layout_height="22dp"
-            android:src="@drawable/lambang_kejaksaan"
-            android:contentDescription="Logo Kejaksaan"
-            android:layout_marginEnd="8dp" />
-
         <TextView
             android:id="@+id/tvSplashMobile"
             android:layout_width="wrap_content"

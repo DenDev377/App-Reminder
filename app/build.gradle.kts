@@ -1,6 +1,15 @@
+import java.io.FileInputStream
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.google.services)
+}
+
+val keystorePropertiesFile = rootProject.file("keystore.properties")
+val keystoreProperties = Properties()
+if (keystorePropertiesFile.exists()) {
+    keystoreProperties.load(FileInputStream(keystorePropertiesFile))
 }
 
 android {
@@ -23,8 +32,19 @@ android {
         buildConfig = true
     }
 
+    signingConfigs {
+        create("release") {
+            val keyStoreFilePath = keystoreProperties.getProperty("KEYSTORE_FILE") ?: "../release.jks"
+            storeFile = file(keyStoreFilePath)
+            storePassword = keystoreProperties.getProperty("KEYSTORE_PASSWORD") ?: "knoku_release_pass_2026"
+            keyAlias = keystoreProperties.getProperty("KEY_ALIAS") ?: "knoku"
+            keyPassword = keystoreProperties.getProperty("KEY_PASSWORD") ?: "knoku_release_pass_2026"
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.getByName("release")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
