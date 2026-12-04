@@ -30,6 +30,8 @@ import com.bumptech.glide.signature.ObjectKey;
 import com.kejaksaan.reminder.adapter.BeritaDashboardAdapter;
 import com.kejaksaan.reminder.adapter.ReminderAdapter;
 import com.kejaksaan.reminder.model.Berita;
+import com.kejaksaan.reminder.model.BeritaPagination;
+import com.kejaksaan.reminder.model.BeritaResponse;
 import com.kejaksaan.reminder.model.Reminder;
 import com.kejaksaan.reminder.model.User;
 import com.kejaksaan.reminder.util.FcmTokenManager;
@@ -59,6 +61,8 @@ public class DashboardActivity extends AppCompatActivity {
     private BeritaViewModel beritaViewModel;
     private ReminderAdapter reminderAdapter;
     private BeritaDashboardAdapter beritaDashboardAdapter;
+
+    private static final int MAX_DASHBOARD_BERITA = 5;
 
     private boolean isProfileRefreshing = false;
     private boolean isSlaRefreshing = false;
@@ -213,6 +217,11 @@ public class DashboardActivity extends AppCompatActivity {
                 intent.putExtra(DetailBeritaActivity.EXTRA_BERITA, berita);
                 startActivity(intent);
             });
+
+            beritaDashboardAdapter.setOnSeeAllClickListener(() -> {
+                Intent intent = new Intent(DashboardActivity.this, BeritaListActivity.class);
+                startActivity(intent);
+            });
         }
 
         // Initialize ViewModels
@@ -294,9 +303,30 @@ public class DashboardActivity extends AppCompatActivity {
                 isBeritaRefreshing = false;
                 checkStopDashboardRefresh();
                 if (result.isSuccess() && result.getData() != null) {
-                    List<Berita> beritas = result.getData();
+                    BeritaResponse response = result.getData();
+                    List<Berita> rawList = response.getData() != null ? response.getData() : new ArrayList<>();
+                    int displayCount = Math.min(MAX_DASHBOARD_BERITA, rawList.size());
+                    List<Berita> limitedList = new ArrayList<>(rawList.subList(0, displayCount));
+
+                    BeritaPagination pagination = response.getPagination();
+                    boolean hasMore;
+                    int remainingCount = 0;
+                    if (pagination != null) {
+                        hasMore = pagination.isHasMore()
+                                || pagination.getTotal() > displayCount
+                                || rawList.size() > displayCount;
+                        if (pagination.getTotal() > displayCount) {
+                            remainingCount = pagination.getTotal() - displayCount;
+                        } else if (rawList.size() > displayCount) {
+                            remainingCount = rawList.size() - displayCount;
+                        }
+                    } else {
+                        hasMore = rawList.size() > displayCount;
+                        remainingCount = Math.max(0, rawList.size() - displayCount);
+                    }
+
                     if (beritaDashboardAdapter != null) {
-                        beritaDashboardAdapter.setBeritaList(beritas);
+                        beritaDashboardAdapter.setBeritaList(limitedList, hasMore, remainingCount);
                     }
                 }
             }
@@ -439,7 +469,7 @@ public class DashboardActivity extends AppCompatActivity {
         isBeritaRefreshing = true;
         perkaraViewModel.loadUserProfile();
         perkaraViewModel.loadSlaReminders("semua_mendesak");
-        beritaViewModel.loadDashboardBeritas(5);
+        beritaViewModel.loadDashboardBeritas(MAX_DASHBOARD_BERITA);
     }
 
     private void checkStopDashboardRefresh() {

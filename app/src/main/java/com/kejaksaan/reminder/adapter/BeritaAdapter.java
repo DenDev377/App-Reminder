@@ -1,6 +1,7 @@
 package com.kejaksaan.reminder.adapter;
 
 import android.content.Context;
+import android.util.TypedValue;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -97,7 +98,11 @@ public class BeritaAdapter extends RecyclerView.Adapter<BeritaAdapter.BeritaView
             tvPenulisTag.setText(berita.getPenulis());
 
             String imageUrl = berita.getResolvedImageUrl();
+            ViewGroup.LayoutParams lp = ivThumbnail.getLayoutParams();
             if (imageUrl != null && !imageUrl.isEmpty()) {
+                lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+                ivThumbnail.setLayoutParams(lp);
+                ivThumbnail.setPadding(0, 0, 0, 0);
                 ivThumbnail.setAdjustViewBounds(true);
                 ivThumbnail.setScaleType(ImageView.ScaleType.FIT_CENTER);
                 Glide.with(context)
@@ -108,9 +113,17 @@ public class BeritaAdapter extends RecyclerView.Adapter<BeritaAdapter.BeritaView
                         .fitCenter()
                         .into(ivThumbnail);
             } else {
-                // Tampilkan lambang kejaksaan dengan padding rapi
-                ivThumbnail.setAdjustViewBounds(false);
-                ivThumbnail.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+                // Tampilkan lambang kejaksaan dalam tinggi yang ringkas dan proporsional
+                int fallbackHeightPx = (int) TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP, 150, context.getResources().getDisplayMetrics());
+                int padPx = (int) TypedValue.applyDimension(
+                        TypedValue.COMPLEX_UNIT_DIP, 16, context.getResources().getDisplayMetrics());
+                lp.height = fallbackHeightPx;
+                ivThumbnail.setLayoutParams(lp);
+                ivThumbnail.setPadding(padPx, padPx, padPx, padPx);
+                ivThumbnail.setAdjustViewBounds(true);
+                ivThumbnail.setScaleType(ImageView.ScaleType.FIT_CENTER);
+                Glide.with(context).clear(ivThumbnail);
                 ivThumbnail.setImageResource(R.drawable.lambang_kejaksaan);
             }
 

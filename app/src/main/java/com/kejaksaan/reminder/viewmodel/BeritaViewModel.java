@@ -29,7 +29,7 @@ public class BeritaViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> isPaginating = new MutableLiveData<>(false);
     private final MutableLiveData<String> paginationError = new MutableLiveData<>();
 
-    private final MutableLiveData<ApiResult<List<Berita>>> dashboardBeritasResult = new MutableLiveData<>();
+    private final MutableLiveData<ApiResult<BeritaResponse>> dashboardBeritasResult = new MutableLiveData<>();
 
     private final List<Berita> accumulatedBeritas = new ArrayList<>();
     private final Set<Integer> existingBeritaIds = new HashSet<>();
@@ -58,7 +58,7 @@ public class BeritaViewModel extends AndroidViewModel {
         return paginationError;
     }
 
-    public LiveData<ApiResult<List<Berita>>> getDashboardBeritasResult() {
+    public LiveData<ApiResult<BeritaResponse>> getDashboardBeritasResult() {
         return dashboardBeritasResult;
     }
 
@@ -114,23 +114,10 @@ public class BeritaViewModel extends AndroidViewModel {
     }
 
     /**
-     * Memuat berita ringkas khusus untuk dashboard carousel horizontal.
+     * Memuat berita ringkas beserta metadata paginasi khusus untuk dashboard carousel horizontal.
      */
     public void loadDashboardBeritas(int count) {
-        MutableLiveData<ApiResult<BeritaResponse>> tempLiveData = new MutableLiveData<>();
-        tempLiveData.observeForever(apiResult -> {
-            if (apiResult == null) return;
-            if (apiResult.isLoading()) {
-                dashboardBeritasResult.setValue(ApiResult.loading());
-            } else if (apiResult.isSuccess() && apiResult.getData() != null) {
-                List<Berita> data = apiResult.getData().getData();
-                dashboardBeritasResult.setValue(ApiResult.success(data != null ? data : new ArrayList<>()));
-            } else if (apiResult.isError()) {
-                dashboardBeritasResult.setValue(ApiResult.error(apiResult.getMessage()));
-            }
-        });
-
-        beritaRepository.getBeritas(1, count, null, tempLiveData);
+        beritaRepository.getBeritas(1, count, null, dashboardBeritasResult);
     }
 
     private void fetchPage(int page, boolean isAppending) {

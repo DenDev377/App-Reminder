@@ -3,7 +3,9 @@ package com.kejaksaan.reminder;
 import android.content.Intent;
 import android.os.Bundle;
 import android.util.Log;
+import android.util.TypedValue;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
 import android.widget.TextView;
@@ -183,8 +185,12 @@ public class DetailBeritaActivity extends AppCompatActivity {
 
         // Tampilkan gambar berita (Utuh & Presisi tanpa terpotong)
         String imageUrl = item.getResolvedImageUrl();
+        ViewGroup.LayoutParams lp = ivDetailImage.getLayoutParams();
         if (imageUrl != null && !imageUrl.isEmpty()) {
             layoutImageHeader.setVisibility(View.VISIBLE);
+            lp.height = ViewGroup.LayoutParams.WRAP_CONTENT;
+            ivDetailImage.setLayoutParams(lp);
+            ivDetailImage.setPadding(0, 0, 0, 0);
             ivDetailImage.setAdjustViewBounds(true);
             ivDetailImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
             Glide.with(this)
@@ -195,9 +201,16 @@ public class DetailBeritaActivity extends AppCompatActivity {
                     .fitCenter()
                     .into(ivDetailImage);
         } else {
-            // Jika tidak ada foto berita, gunakan banner lambang kejaksaan
-            ivDetailImage.setAdjustViewBounds(false);
-            ivDetailImage.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
+            // Jika tidak ada foto berita, gunakan banner lambang kejaksaan dalam ukuran proporsional
+            int fallbackHeightPx = (int) TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, 180, getResources().getDisplayMetrics());
+            int padPx = (int) TypedValue.applyDimension(
+                    TypedValue.COMPLEX_UNIT_DIP, 20, getResources().getDisplayMetrics());
+            lp.height = fallbackHeightPx;
+            ivDetailImage.setLayoutParams(lp);
+            ivDetailImage.setPadding(padPx, padPx, padPx, padPx);
+            ivDetailImage.setAdjustViewBounds(true);
+            ivDetailImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
             ivDetailImage.setImageResource(R.drawable.lambang_kejaksaan);
         }
     }

@@ -72,7 +72,7 @@
                 android:id="@+id/layoutImageHeader"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:minHeight="180dp"
+                android:minHeight="150dp"
                 android:background="#0F172A">
 
                 <ImageView
@@ -81,7 +81,7 @@
                     android:layout_height="wrap_content"
                     android:layout_gravity="center"
                     android:adjustViewBounds="true"
-                    android:maxHeight="340dp"
+                    android:maxHeight="260dp"
                     android:scaleType="fitCenter"
                     android:background="#0F172A"
                     android:contentDescription="Foto Berita" />

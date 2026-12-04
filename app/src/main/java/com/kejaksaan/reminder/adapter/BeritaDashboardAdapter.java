@@ -20,16 +20,27 @@ import java.util.List;
 
 /**
  * Adapter untuk preview berita horizontal di Dashboard.
+ * Mendukung card penutup "Lihat Semua" di posisi akhir saat jumlah berita melebihi batas preview.
  */
-public class BeritaDashboardAdapter extends RecyclerView.Adapter<BeritaDashboardAdapter.ViewHolder> {
+public class BeritaDashboardAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+    private static final int VIEW_TYPE_BERITA = 0;
+    private static final int VIEW_TYPE_SEE_ALL = 1;
 
     public interface OnBeritaClickListener {
         void onBeritaClick(Berita berita);
     }
 
+    public interface OnSeeAllClickListener {
+        void onSeeAllClick();
+    }
+
     private final Context context;
     private final List<Berita> beritaList = new ArrayList<>();
+    private boolean showSeeAllCard = false;
+    private int remainingCount = 0;
     private OnBeritaClickListener listener;
+    private OnSeeAllClickListener seeAllListener;
 
     public BeritaDashboardAdapter(Context context) {
         this.context = context;
@@ -39,30 +50,83 @@ public class BeritaDashboardAdapter extends RecyclerView.Adapter<BeritaDashboard
         this.listener = listener;
     }
 
+    public void setOnSeeAllClickListener(OnSeeAllClickListener seeAllListener) {
+        this.seeAllListener = seeAllListener;
+    }
+
     public void setBeritaList(List<Berita> list) {
+        setBeritaList(list, false, 0);
+    }
+
+    public void setBeritaList(List<Berita> list, boolean showSeeAllCard, int remainingCount) {
         this.beritaList.clear();
         if (list != null) {
             this.beritaList.addAll(list);
         }
+        this.showSeeAllCard = showSeeAllCard && !this.beritaList.isEmpty();
+        this.remainingCount = Math.max(0, remainingCount);
         notifyDataSetChanged();
+    }
+
+    @Override
+    public int getItemViewType(int position) {
+        if (showSeeAllCard && position == beritaList.size()) {
+            return VIEW_TYPE_SEE_ALL;
+        }
+        return VIEW_TYPE_BERITA;
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_berita_horizontal, parent, false);
+    public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+        LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+        if (viewType == VIEW_TYPE_SEE_ALL) {
+            View view = inflater.inflate(R.layout.item_berita_see_all, parent, false);
+            return new SeeAllViewHolder(view);
+        }
+        View view = inflater.inflate(R.layout.item_berita_horizontal, parent, false);
         return new ViewHolder(view);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        Berita berita = beritaList.get(position);
-        holder.bind(berita, listener);
+    public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+        if (holder instanceof SeeAllViewHolder) {
+            ((SeeAllViewHolder) holder).bind(remainingCount, seeAllListener);
+        } else if (holder instanceof ViewHolder) {
+            Berita berita = beritaList.get(position);
+            ((ViewHolder) holder).bind(berita, listener);
+        }
     }
 
     @Override
     public int getItemCount() {
-        return beritaList.size();
+        return beritaList.size() + (showSeeAllCard ? 1 : 0);
+    }
+
+    public static class SeeAllViewHolder extends RecyclerView.ViewHolder {
+
+        private final View cardSeeAllBerita;
+        private final TextView tvSeeAllSubtitle;
+
+        public SeeAllViewHolder(@NonNull View itemView) {
+            super(itemView);
+            cardSeeAllBerita = itemView.findViewById(R.id.cardSeeAllBerita);
+            tvSeeAllSubtitle = itemView.findViewById(R.id.tvSeeAllSubtitle);
+        }
+
+        public void bind(int remainingCount, OnSeeAllClickListener clickListener) {
+            if (remainingCount > 0) {
+                tvSeeAllSubtitle.setText("+" + remainingCount + " berita lainnya");
+            } else {
+                tvSeeAllSubtitle.setText("Buka semua berita");
+            }
+
+            cardSeeAllBerita.setOnClickListener(v -> {
+                if (clickListener != null) {
+                    clickListener.onSeeAllClick();
+                }
+            });
+        }
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
