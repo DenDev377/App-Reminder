@@ -8,6 +8,7 @@ import com.kejaksaan.reminder.api.RetrofitClient;
 import com.kejaksaan.reminder.model.AvailableActionsResponse;
 import com.kejaksaan.reminder.model.GenericResponse;
 import com.kejaksaan.reminder.model.PerkaraResponse;
+import com.kejaksaan.reminder.model.PerkaraSingleResponse;
 import com.kejaksaan.reminder.model.PerkaraTimelineResponse;
 import com.kejaksaan.reminder.model.ProcessActionRequest;
 import com.kejaksaan.reminder.model.TimelinePagination;
@@ -53,6 +54,36 @@ public class TimelineRepository {
 
             @Override
             public void onFailure(Call<PerkaraResponse> call, Throwable t) {
+                result.postValue(ApiResult.error(com.kejaksaan.reminder.util.ErrorMessageHelper.parseThrowable(t)));
+            }
+        });
+    }
+
+    /**
+     * Mengambil detail satu perkara via GET /api/perkara/{id}.
+     */
+    public void getPerkaraDetail(int perkaraId, MutableLiveData<ApiResult<PerkaraSingleResponse>> result) {
+        result.postValue(ApiResult.loading());
+
+        apiService.getPerkaraDetail(perkaraId).enqueue(new Callback<PerkaraSingleResponse>() {
+            @Override
+            public void onResponse(Call<PerkaraSingleResponse> call, Response<PerkaraSingleResponse> response) {
+                if (response.isSuccessful() && response.body() != null) {
+                    PerkaraSingleResponse body = response.body();
+                    if (body.isSuccess() && body.getData() != null) {
+                        result.postValue(ApiResult.success(body));
+                    } else {
+                        result.postValue(ApiResult.error("Detail perkara tidak tersedia"));
+                    }
+                } else if (response.code() == 401) {
+                    result.postValue(ApiResult.error("UNAUTHORIZED:401:Sesi telah berakhir. Silakan login kembali."));
+                } else {
+                    result.postValue(ApiResult.error(com.kejaksaan.reminder.util.ErrorMessageHelper.parseResponseError(response, "Gagal memuat detail perkara")));
+                }
+            }
+
+            @Override
+            public void onFailure(Call<PerkaraSingleResponse> call, Throwable t) {
                 result.postValue(ApiResult.error(com.kejaksaan.reminder.util.ErrorMessageHelper.parseThrowable(t)));
             }
         });

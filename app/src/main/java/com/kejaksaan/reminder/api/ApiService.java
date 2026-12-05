@@ -125,6 +125,19 @@ public interface ApiService {
     );
 
     @GET("api/perkara")
+    Call<PerkaraResponse> getPerkarasFiltered(
+        @Query("page") int page,
+        @Query("per_page") Integer perPage,
+        @Query("search") String search,
+        @Query("tahap") String tahap,
+        @Query("urgensi") String urgensi,
+        @Query("status_kelompok") String statusKelompok
+    );
+
+    @GET("api/perkara/{id}")
+    Call<com.kejaksaan.reminder.model.PerkaraSingleResponse> getPerkaraDetail(@Path("id") int perkaraId);
+
+    @GET("api/perkara")
     Call<PerkaraResponse> getPerkaras();
 
     // --- Reminder (SLA & Overdue) ---

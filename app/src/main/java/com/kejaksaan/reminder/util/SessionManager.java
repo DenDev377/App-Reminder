@@ -46,6 +46,8 @@ public class SessionManager {
 
     private static final String KEY_BATTERY_OPT_DISMISSED = "battery_opt_dismissed_session";
 
+    public static final String ROLE_KASIPIDUM = "kasipidum";
+
     private final SharedPreferences prefs;
 
     public SessionManager(Context context) {
@@ -160,25 +162,32 @@ public class SessionManager {
      */
     public void saveUserInfo(User user) {
         if (user == null) return;
-        prefs.edit()
+        SharedPreferences.Editor editor = prefs.edit()
                 .putInt(KEY_USER_ID, user.getId())
                 .putString(KEY_USER_NAME, user.getName())
                 .putString(KEY_USER_EMAIL, user.getEmail())
-                .putString(KEY_USER_ROLE, user.getRole())
                 .putString(KEY_USER_NIP, user.getNip())
                 .putString(KEY_USER_NRP, user.getNrp())
                 .putString(KEY_USER_NOMOR_HP, user.getNomorHp())
                 .putString(KEY_USER_JABATAN, user.getJabatan())
                 .putString(KEY_USER_PANGKAT, user.getPangkatGolongan())
                 .putString(KEY_USER_FOTO_PROFIL, user.getFotoProfil())
-                .putString(KEY_USER_FOTO_PROFIL_URL, user.getResolvedPhotoUrl())
-                .apply();
+                .putString(KEY_USER_FOTO_PROFIL_URL, user.getResolvedPhotoUrl());
+
+        if (user.getRole() != null && !user.getRole().trim().isEmpty()) {
+            editor.putString(KEY_USER_ROLE, user.getRole().trim());
+        }
+        editor.apply();
     }
 
     public int fetchUserId()          { return prefs.getInt(KEY_USER_ID, -1); }
     public String fetchUserName()     { return prefs.getString(KEY_USER_NAME, ""); }
     public String fetchUserEmail()    { return prefs.getString(KEY_USER_EMAIL, ""); }
     public String fetchUserRole()     { return prefs.getString(KEY_USER_ROLE, ""); }
+    public boolean isKasiPidum() {
+        String role = fetchUserRole();
+        return role != null && ROLE_KASIPIDUM.equalsIgnoreCase(role.trim());
+    }
     public String fetchUserNip()      { return prefs.getString(KEY_USER_NIP, ""); }
     public String fetchUserNrp()      { return prefs.getString(KEY_USER_NRP, ""); }
     public String fetchUserNomorHp()  { return prefs.getString(KEY_USER_NOMOR_HP, ""); }

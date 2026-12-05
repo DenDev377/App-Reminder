@@ -1,5 +1,6 @@
 package com.kejaksaan.reminder;
 
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
@@ -33,6 +34,7 @@ import com.kejaksaan.reminder.util.SessionManager;
 
 import com.google.android.material.button.MaterialButton;
 import com.kejaksaan.reminder.model.Perkara;
+import com.kejaksaan.reminder.model.PerkaraSummary;
 import com.kejaksaan.reminder.viewmodel.PerkaraViewModel;
 
 import java.util.List;
@@ -60,6 +62,29 @@ public class PerkaraListActivity extends AppCompatActivity {
     private PerkaraAdapter adapter;
     private PerkaraViewModel perkaraViewModel;
 
+    private boolean isKasiPidum = false;
+
+    // Filter Views & State (Khusus Role Kasi PIDUM)
+    private TextView tvHeaderTitle;
+    private View layoutKasiPidumFilters;
+    private TextView chipFilterSemua;
+    private TextView chipFilterTanpaJaksa;
+    private TextView chipFilterKoordinasiAwal;
+    private TextView chipFilterMonitoringSpdp;
+    private TextView chipFilterP24;
+    private TextView chipFilterP19;
+    private TextView chipFilterP21;
+    private TextView chipFilterTahapIi;
+    private TextView btnSubFilterUrgensi;
+    private TextView btnSubFilterStatus;
+    private TextView tvResetSubFilter;
+
+    private String selectedTahap = null;
+    private boolean isTanpaJaksaChip = false;
+    private String selectedUrgensi = null;
+    private String selectedStatusKelompok = null;
+    private TextView activeStageChip = null;
+
     private final Handler searchHandler = new Handler(Looper.getMainLooper());
     private Runnable searchRunnable;
 
@@ -76,6 +101,7 @@ public class PerkaraListActivity extends AppCompatActivity {
             finish();
             return;
         }
+        isKasiPidum = sessionManager.isKasiPidum();
 
         EdgeToEdge.enable(this);
         setContentView(R.layout.activity_perkara_list);
@@ -83,6 +109,7 @@ public class PerkaraListActivity extends AppCompatActivity {
         initViews();
         setupWindowInsets();
         setupRecyclerView();
+        setupKasiPidumFilters();
         setupSearch();
         setupSwipeRefresh();
         setupViewModel();
@@ -115,6 +142,24 @@ public class PerkaraListActivity extends AppCompatActivity {
         tvErrorMessage    = findViewById(R.id.tvErrorMessage);
         btnRetry          = findViewById(R.id.btnRetry);
 
+        tvHeaderTitle            = findViewById(R.id.tvHeaderTitle);
+        layoutKasiPidumFilters   = findViewById(R.id.layoutKasiPidumFilters);
+        chipFilterSemua          = findViewById(R.id.chipFilterSemua);
+        chipFilterTanpaJaksa     = findViewById(R.id.chipFilterTanpaJaksa);
+        chipFilterKoordinasiAwal = findViewById(R.id.chipFilterKoordinasiAwal);
+        chipFilterMonitoringSpdp = findViewById(R.id.chipFilterMonitoringSpdp);
+        chipFilterP24            = findViewById(R.id.chipFilterP24);
+        chipFilterP19            = findViewById(R.id.chipFilterP19);
+        chipFilterP21            = findViewById(R.id.chipFilterP21);
+        chipFilterTahapIi        = findViewById(R.id.chipFilterTahapIi);
+        btnSubFilterUrgensi      = findViewById(R.id.btnSubFilterUrgensi);
+        btnSubFilterStatus       = findViewById(R.id.btnSubFilterStatus);
+        tvResetSubFilter         = findViewById(R.id.tvResetSubFilter);
+
+        if (isKasiPidum && tvHeaderTitle != null) {
+            tvHeaderTitle.setText("Monitoring Perkara");
+        }
+
         btnBack.setOnClickListener(v -> finish());
 
         ImageView btnRefresh = findViewById(R.id.btnRefresh);
@@ -141,10 +186,14 @@ public class PerkaraListActivity extends AppCompatActivity {
             if (searchRunnable != null) {
                 searchHandler.removeCallbacks(searchRunnable);
             }
-            if (swipeRefresh != null) {
-                swipeRefresh.setRefreshing(true);
+            if (isKasiPidum) {
+                resetAllKasiPidumFilters();
+            } else {
+                if (swipeRefresh != null) {
+                    swipeRefresh.setRefreshing(true);
+                }
+                perkaraViewModel.loadFirstPage("");
             }
-            perkaraViewModel.loadFirstPage("");
         });
     }
 
@@ -167,6 +216,7 @@ public class PerkaraListActivity extends AppCompatActivity {
         rvPerkara.setLayoutManager(layoutManager);
 
         adapter = new PerkaraAdapter();
+        adapter.setShowJaksaInfo(isKasiPidum);
         adapter.setOnItemClickListener(perkara -> {
             if (perkara != null && perkara.getId() > 0) {
                 Intent intent = new Intent(PerkaraListActivity.this, DetailPerkaraActivity.class);
@@ -290,11 +340,15 @@ public class PerkaraListActivity extends AppCompatActivity {
                         layoutEmptyState.setVisibility(View.VISIBLE);
 
                         String currentQuery = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
-                        if (!currentQuery.isEmpty()) {
+                        boolean hasFilter = isKasiPidum && hasAnyActiveFilter();
+                        if (!currentQuery.isEmpty() || hasFilter) {
                             ivEmptyIcon.setImageResource(R.drawable.ic_search);
                             tvEmptyState.setText("Perkara Tidak Ditemukan");
-                            tvEmptySubMessage.setText("Tidak ada perkara yang cocok dengan \"" + currentQuery + "\"");
+                            tvEmptySubMessage.setText(!currentQuery.isEmpty()
+                                    ? "Tidak ada perkara yang cocok dengan \"" + currentQuery + "\""
+                                    : "Tidak ada perkara pada kategori filter yang dipilih.");
                             tvEmptySubMessage.setVisibility(View.VISIBLE);
+                            btnResetSearch.setText(hasFilter && currentQuery.isEmpty() ? "Reset Filter" : "Reset Pencarian");
                             btnResetSearch.setVisibility(View.VISIBLE);
                         } else {
                             ivEmptyIcon.setImageResource(R.drawable.ic_perkara);
@@ -346,6 +400,170 @@ public class PerkaraListActivity extends AppCompatActivity {
                 Toast.makeText(this, errorMsg, Toast.LENGTH_SHORT).show();
             }
         });
+
+        perkaraViewModel.getSummaryResult().observe(this, summary -> {
+            if (isKasiPidum && summary != null) {
+                updateFilterChipCounts(summary);
+            }
+        });
+    }
+
+    // ─── Filter Chips & Sub-Filter (Khusus Monitoring Kasi PIDUM) ────────────────
+
+    private void setupKasiPidumFilters() {
+        if (layoutKasiPidumFilters == null) return;
+        if (!isKasiPidum) {
+            layoutKasiPidumFilters.setVisibility(View.GONE);
+            return;
+        }
+
+        layoutKasiPidumFilters.setVisibility(View.VISIBLE);
+        activeStageChip = chipFilterSemua;
+
+        chipFilterSemua.setOnClickListener(v -> selectStageChip(chipFilterSemua, null, false));
+        chipFilterTanpaJaksa.setOnClickListener(v -> selectStageChip(chipFilterTanpaJaksa, null, true));
+        chipFilterKoordinasiAwal.setOnClickListener(v -> selectStageChip(chipFilterKoordinasiAwal, "Koordinasi Awal", false));
+        chipFilterMonitoringSpdp.setOnClickListener(v -> selectStageChip(chipFilterMonitoringSpdp, "Monitoring Penyidikan", false));
+        chipFilterP24.setOnClickListener(v -> selectStageChip(chipFilterP24, "P-24", false));
+        chipFilterP19.setOnClickListener(v -> selectStageChip(chipFilterP19, "P-19", false));
+        chipFilterP21.setOnClickListener(v -> selectStageChip(chipFilterP21, "P-21", false));
+        chipFilterTahapIi.setOnClickListener(v -> selectStageChip(chipFilterTahapIi, "Tahap II", false));
+
+        btnSubFilterUrgensi.setOnClickListener(v -> showUrgensiFilterDialog());
+        btnSubFilterStatus.setOnClickListener(v -> showStatusKelompokFilterDialog());
+        tvResetSubFilter.setOnClickListener(v -> resetAllKasiPidumFilters());
+
+        updateSubFilterViews();
+    }
+
+    private void selectStageChip(TextView chipView, String tahapValue, boolean tanpaJaksa) {
+        if (activeStageChip != null) {
+            activeStageChip.setBackgroundResource(R.drawable.bg_filter_chip_inactive);
+            activeStageChip.setTextColor(Color.parseColor("#64748B"));
+        }
+        activeStageChip = chipView;
+        if (chipView != null) {
+            chipView.setBackgroundResource(R.drawable.bg_filter_chip_active);
+            chipView.setTextColor(Color.parseColor("#FFFFFF"));
+        }
+
+        selectedTahap = tahapValue;
+        isTanpaJaksaChip = tanpaJaksa;
+        if (tanpaJaksa) {
+            // Parameter status_kelompok=tanpa_jaksa tidak dapat digabung dengan status_kelompok aktif/selesai
+            selectedStatusKelompok = null;
+        }
+
+        updateSubFilterViews();
+        triggerFilteredReload();
+    }
+
+    private void showUrgensiFilterDialog() {
+        final String[] labels = {"Semua Urgensi", "Semua Mendesak", "Overdue", "Jatuh Tempo", "H-3"};
+        final String[] values = {null, "semua_mendesak", "Overdue", "Jatuh Tempo", "H-3"};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Filter Urgensi SLA")
+                .setItems(labels, (dialog, which) -> {
+                    selectedUrgensi = values[which];
+                    updateSubFilterViews();
+                    triggerFilteredReload();
+                })
+                .show();
+    }
+
+    private void showStatusKelompokFilterDialog() {
+        final String[] labels = {"Semua Status", "Perkara Aktif (Berjalan)", "Perkara Selesai (Arsip)"};
+        final String[] values = {null, "aktif", "selesai"};
+
+        new AlertDialog.Builder(this)
+                .setTitle("Filter Kelompok Status")
+                .setItems(labels, (dialog, which) -> {
+                    selectedStatusKelompok = values[which];
+                    // Jika sebelumnya memilih chip "Belum P-16" (status_kelompok=tanpa_jaksa) lalu memilih aktif/selesai,
+                    // kembalikan chip utama ke "Semua" agar filter status_kelompok tidak saling bertabrakan.
+                    if (selectedStatusKelompok != null && isTanpaJaksaChip) {
+                        if (activeStageChip != null) {
+                            activeStageChip.setBackgroundResource(R.drawable.bg_filter_chip_inactive);
+                            activeStageChip.setTextColor(Color.parseColor("#64748B"));
+                        }
+                        activeStageChip = chipFilterSemua;
+                        chipFilterSemua.setBackgroundResource(R.drawable.bg_filter_chip_active);
+                        chipFilterSemua.setTextColor(Color.parseColor("#FFFFFF"));
+                        isTanpaJaksaChip = false;
+                        selectedTahap = null;
+                    }
+                    updateSubFilterViews();
+                    triggerFilteredReload();
+                })
+                .show();
+    }
+
+    private void resetAllKasiPidumFilters() {
+        selectedUrgensi = null;
+        selectedStatusKelompok = null;
+        selectStageChip(chipFilterSemua, null, false);
+    }
+
+    private void updateSubFilterViews() {
+        if (btnSubFilterUrgensi != null) {
+            if (selectedUrgensi != null) {
+                String label = "semua_mendesak".equals(selectedUrgensi) ? "Semua Mendesak" : selectedUrgensi;
+                btnSubFilterUrgensi.setText("Urgensi: " + label + " ▾");
+                btnSubFilterUrgensi.setBackgroundResource(R.drawable.bg_filter_chip_active);
+                btnSubFilterUrgensi.setTextColor(Color.parseColor("#FFFFFF"));
+            } else {
+                btnSubFilterUrgensi.setText("Urgensi: Semua ▾");
+                btnSubFilterUrgensi.setBackgroundResource(R.drawable.bg_filter_chip_inactive);
+                btnSubFilterUrgensi.setTextColor(Color.parseColor("#334155"));
+            }
+        }
+
+        if (btnSubFilterStatus != null) {
+            if (selectedStatusKelompok != null) {
+                String label = "aktif".equals(selectedStatusKelompok) ? "Aktif" : "Selesai";
+                btnSubFilterStatus.setText("Status: " + label + " ▾");
+                btnSubFilterStatus.setBackgroundResource(R.drawable.bg_filter_chip_active);
+                btnSubFilterStatus.setTextColor(Color.parseColor("#FFFFFF"));
+            } else {
+                btnSubFilterStatus.setText("Status: Semua ▾");
+                btnSubFilterStatus.setBackgroundResource(R.drawable.bg_filter_chip_inactive);
+                btnSubFilterStatus.setTextColor(Color.parseColor("#334155"));
+            }
+        }
+
+        if (tvResetSubFilter != null) {
+            tvResetSubFilter.setVisibility(hasAnyActiveFilter() ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    private boolean hasAnyActiveFilter() {
+        return selectedTahap != null || isTanpaJaksaChip || selectedUrgensi != null || selectedStatusKelompok != null;
+    }
+
+    private void triggerFilteredReload() {
+        if (swipeRefresh != null) {
+            swipeRefresh.setRefreshing(true);
+        }
+        String query = etSearch.getText() != null ? etSearch.getText().toString().trim() : "";
+        String statusParam = isTanpaJaksaChip ? "tanpa_jaksa" : selectedStatusKelompok;
+        perkaraViewModel.loadFirstPage(query, selectedTahap, selectedUrgensi, statusParam);
+    }
+
+    private void updateFilterChipCounts(PerkaraSummary summary) {
+        if (summary == null) return;
+        chipFilterSemua.setText("Semua (" + summary.getTotal() + ")");
+        chipFilterTanpaJaksa.setText("Belum P-16 (" + summary.getTanpaJaksa() + ")");
+
+        PerkaraSummary.PerTahap pt = summary.getPerTahap();
+        if (pt != null) {
+            chipFilterKoordinasiAwal.setText("Koordinasi Awal (" + pt.getKoordinasiAwal() + ")");
+            chipFilterMonitoringSpdp.setText("Monitoring SPDP (" + pt.getMonitoringSpdp() + ")");
+            chipFilterP24.setText("Penelitian P-24 (" + pt.getPenelitianP24() + ")");
+            chipFilterP19.setText("Pra-Penuntutan P-19 (" + pt.getPraPenuntutanP19() + ")");
+            chipFilterP21.setText("Tahap I / P-21 (" + pt.getTahapIP21() + ")");
+            chipFilterTahapIi.setText("Tahap II (" + pt.getTahapIi() + ")");
+        }
     }
 
     private void hideKeyboard() {

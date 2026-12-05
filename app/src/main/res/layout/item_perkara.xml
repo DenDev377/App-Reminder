@@ -135,5 +135,48 @@
             android:textColor="#334155"
             android:textSize="12sp" />
 
+        <!-- Tim Jaksa Penanggung Jawab (Khusus Monitoring Kasi PIDUM) -->
+        <LinearLayout
+            android:id="@+id/layoutJaksaInfo"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Jaksa Penanggung Jawab:"
+                android:textColor="#64748B"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvJaksaNames"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:textColor="#0F172A"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                tools:text="Budi Santoso, S.H., Andi Pratama, S.H." />
+
+            <TextView
+                android:id="@+id/tvBadgeTanpaJaksa"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="@drawable/bg_badge_pill"
+                android:backgroundTint="#FEF3C7"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp"
+                android:text="Belum Ditunjuk Jaksa (Menunggu P-16)"
+                android:textColor="#B45309"
+                android:textSize="11sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

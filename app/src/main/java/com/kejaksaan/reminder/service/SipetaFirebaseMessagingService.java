@@ -89,7 +89,10 @@ public class SipetaFirebaseMessagingService extends FirebaseMessagingService {
         // Tentukan tipe notifikasi: berita atau perkara/default
         String type = (data != null) ? data.get("type") : null;
         String eventType = (data != null) ? data.get("event_type") : null;
-        if ("berita".equalsIgnoreCase(type) || "BERITA_PUBLISHED".equalsIgnoreCase(eventType)) {
+        String clickAction = (data != null) ? data.get("click_action") : null;
+
+        if (!"OPEN_PERKARA_DETAIL".equalsIgnoreCase(clickAction)
+                && ("berita".equalsIgnoreCase(type) || "BERITA_PUBLISHED".equalsIgnoreCase(eventType))) {
             showBeritaNotification(title, body, data);
         } else {
             showNotification(title, body, data);

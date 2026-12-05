@@ -27,6 +27,16 @@ public class PerkaraAdapter extends RecyclerView.Adapter<PerkaraAdapter.PerkaraV
 
     private final List<Perkara> perkaraList = new ArrayList<>();
     private OnItemClickListener listener;
+    private boolean showJaksaInfo = false;
+    private boolean useZeroSideMargin = false;
+
+    public void setShowJaksaInfo(boolean showJaksaInfo) {
+        this.showJaksaInfo = showJaksaInfo;
+    }
+
+    public void setUseZeroSideMargin(boolean useZeroSideMargin) {
+        this.useZeroSideMargin = useZeroSideMargin;
+    }
 
     public void setOnItemClickListener(OnItemClickListener listener) {
         this.listener = listener;
@@ -44,13 +54,18 @@ public class PerkaraAdapter extends RecyclerView.Adapter<PerkaraAdapter.PerkaraV
     @Override
     public PerkaraViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_perkara, parent, false);
+        if (useZeroSideMargin && view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams) {
+            ViewGroup.MarginLayoutParams lp = (ViewGroup.MarginLayoutParams) view.getLayoutParams();
+            lp.setMargins(0, lp.topMargin, 0, lp.bottomMargin);
+            view.setLayoutParams(lp);
+        }
         return new PerkaraViewHolder(view);
     }
 
     @Override
     public void onBindViewHolder(@NonNull PerkaraViewHolder holder, int position) {
         Perkara perkara = perkaraList.get(position);
-        holder.bind(perkara, listener);
+        holder.bind(perkara, showJaksaInfo, listener);
     }
 
     @Override
@@ -66,6 +81,9 @@ public class PerkaraAdapter extends RecyclerView.Adapter<PerkaraAdapter.PerkaraV
         private final TextView tvStatusDetail;
         private final TextView tvTahapSaatIni;
         private final TextView tvTersangkas;
+        private final View layoutJaksaInfo;
+        private final TextView tvJaksaNames;
+        private final TextView tvBadgeTanpaJaksa;
 
         public PerkaraViewHolder(@NonNull View itemView) {
             super(itemView);
@@ -75,9 +93,12 @@ public class PerkaraAdapter extends RecyclerView.Adapter<PerkaraAdapter.PerkaraV
             tvStatusDetail     = itemView.findViewById(R.id.tvStatusDetail);
             tvTahapSaatIni     = itemView.findViewById(R.id.tvTahapSaatIni);
             tvTersangkas       = itemView.findViewById(R.id.tvTersangkas);
+            layoutJaksaInfo    = itemView.findViewById(R.id.layoutJaksaInfo);
+            tvJaksaNames       = itemView.findViewById(R.id.tvJaksaNames);
+            tvBadgeTanpaJaksa  = itemView.findViewById(R.id.tvBadgeTanpaJaksa);
         }
 
-        public void bind(Perkara perkara, OnItemClickListener listener) {
+        public void bind(Perkara perkara, boolean showJaksaInfo, OnItemClickListener listener) {
             tvNomorPerkara.setText(perkara.getNomorPerkara() != null ? perkara.getNomorPerkara() : "-");
 
             // Format status badge agar ringkas & tidak merusak layout
@@ -120,6 +141,24 @@ public class PerkaraAdapter extends RecyclerView.Adapter<PerkaraAdapter.PerkaraV
                 tvTersangkas.setText(sb.toString());
             } else {
                 tvTersangkas.setText("Belum ada data tersangka");
+            }
+
+            // Informasi Tim Jaksa (Mode Monitoring Kasi PIDUM)
+            if (layoutJaksaInfo != null) {
+                if (showJaksaInfo) {
+                    layoutJaksaInfo.setVisibility(View.VISIBLE);
+                    String jaksaNames = perkara.getJaksaNames();
+                    if (jaksaNames != null && !jaksaNames.isEmpty()) {
+                        tvJaksaNames.setVisibility(View.VISIBLE);
+                        tvJaksaNames.setText(jaksaNames);
+                        tvBadgeTanpaJaksa.setVisibility(View.GONE);
+                    } else {
+                        tvJaksaNames.setVisibility(View.GONE);
+                        tvBadgeTanpaJaksa.setVisibility(View.VISIBLE);
+                    }
+                } else {
+                    layoutJaksaInfo.setVisibility(View.GONE);
+                }
             }
 
             itemView.setOnClickListener(v -> {

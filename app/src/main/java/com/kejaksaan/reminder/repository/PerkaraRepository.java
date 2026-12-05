@@ -76,6 +76,57 @@ public class PerkaraRepository {
     }
 
     /**
+     * Mengambil daftar perkara dengan dukungan filter server-side (tahap, urgensi, status_kelompok)
+     * beserta objek summary untuk chip angka pada Mode Monitoring Kasi PIDUM.
+     */
+    public void getPerkarasFiltered(int page, String search, String tahap, String urgensi,
+                                    String statusKelompok, MutableLiveData<ApiResult<PerkaraResponse>> result) {
+        getPerkarasFiltered(page, null, search, tahap, urgensi, statusKelompok, result);
+    }
+
+    /**
+     * Overload dengan dukungan parameter per_page opsional (misal per_page=3 untuk Dashboard Kasi PIDUM).
+     */
+    public void getPerkarasFiltered(int page, Integer perPage, String search, String tahap, String urgensi,
+                                    String statusKelompok, MutableLiveData<ApiResult<PerkaraResponse>> result) {
+        result.postValue(ApiResult.loading());
+
+        String query = (search != null && !search.trim().isEmpty()) ? search.trim() : null;
+        String tahapParam = (tahap != null && !tahap.trim().isEmpty()) ? tahap.trim() : null;
+        String urgensiParam = (urgensi != null && !urgensi.trim().isEmpty()) ? urgensi.trim() : null;
+        String statusParam = (statusKelompok != null && !statusKelompok.trim().isEmpty()) ? statusKelompok.trim() : null;
+        Integer perPageParam = (perPage != null && perPage > 0) ? perPage : null;
+
+        apiService.getPerkarasFiltered(page, perPageParam, query, tahapParam, urgensiParam, statusParam)
+                .enqueue(new Callback<PerkaraResponse>() {
+                    @Override
+                    public void onResponse(Call<PerkaraResponse> call, Response<PerkaraResponse> response) {
+                        if (response.isSuccessful() && response.body() != null) {
+                            PerkaraResponse body = response.body();
+                            if (body.isSuccess() && body.getData() != null) {
+                                result.postValue(ApiResult.success(body));
+                            } else {
+                                result.postValue(ApiResult.error("Data perkara kosong atau tidak tersedia"));
+                            }
+                        } else if (response.code() == 401) {
+                            result.postValue(ApiResult.error("UNAUTHORIZED:401:Sesi telah berakhir. Silakan login kembali."));
+                        } else {
+                            result.postValue(ApiResult.error(
+                                    com.kejaksaan.reminder.util.ErrorMessageHelper.parseResponseError(response, "Gagal memuat perkara")
+                            ));
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(Call<PerkaraResponse> call, Throwable t) {
+                        result.postValue(ApiResult.error(
+                                com.kejaksaan.reminder.util.ErrorMessageHelper.parseThrowable(t)
+                        ));
+                    }
+                });
+    }
+
+    /**
      * Mengambil daftar perkara (paginated).
      *
      * @param page    Halaman yang diminta (mulai dari 1)

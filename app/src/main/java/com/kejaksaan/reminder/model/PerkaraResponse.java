@@ -24,11 +24,19 @@ public class PerkaraResponse {
     @SerializedName("data")
     private PerkaraPage data;
 
+    @SerializedName("summary")
+    private PerkaraSummary summary;
+
     // ─── Getters ────────────────────────────────────────────────────────────────
 
     public boolean isSuccess() { return success; }
 
     public PerkaraPage getData() { return data; }
+
+    public PerkaraSummary getSummary() {
+        if (summary != null) return summary;
+        return data != null ? data.getSummary() : null;
+    }
 
     /** Convenience: langsung ambil list perkara */
     public List<Perkara> getPerkaraList() {
@@ -54,6 +62,9 @@ public class PerkaraResponse {
         @SerializedName("per_page")
         private int perPage;
 
+        @SerializedName("summary")
+        private PerkaraSummary summary;
+
         public int getCurrentPage() { return currentPage; }
 
         public List<Perkara> getData() { return data; }
@@ -63,5 +74,7 @@ public class PerkaraResponse {
         public int getTotal() { return total; }
 
         public int getPerPage() { return perPage; }
+
+        public PerkaraSummary getSummary() { return summary; }
     }
 }

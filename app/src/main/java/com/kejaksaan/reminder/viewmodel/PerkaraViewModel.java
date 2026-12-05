@@ -7,8 +7,11 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import androidx.lifecycle.Observer;
+
 import com.kejaksaan.reminder.model.Perkara;
 import com.kejaksaan.reminder.model.PerkaraResponse;
+import com.kejaksaan.reminder.model.PerkaraSummary;
 import com.kejaksaan.reminder.model.User;
 import com.kejaksaan.reminder.repository.PerkaraRepository;
 import com.kejaksaan.reminder.util.ApiResult;
@@ -26,16 +29,21 @@ public class PerkaraViewModel extends AndroidViewModel {
     private final PerkaraRepository perkaraRepository;
 
     private final MutableLiveData<ApiResult<List<Perkara>>> perkarasResult = new MutableLiveData<>();
+    private final MutableLiveData<PerkaraSummary> summaryResult = new MutableLiveData<>();
     private final MutableLiveData<Boolean> isPaginating = new MutableLiveData<>(false);
     private final MutableLiveData<String> paginationError = new MutableLiveData<>();
 
     private final MutableLiveData<ApiResult<User>>          userProfileResult = new MutableLiveData<>();
     private final MutableLiveData<ApiResult<List<com.kejaksaan.reminder.model.Reminder>>> slaRemindersResult = new MutableLiveData<>();
+    private final MutableLiveData<ApiResult<PerkaraResponse>> dashboardPerkarasResult = new MutableLiveData<>();
 
     private final List<Perkara> accumulatedPerkaras = new ArrayList<>();
     private final Set<Integer> existingPerkaraIds = new HashSet<>();
 
     private String searchKeyword = "";
+    private String filterTahap = null;
+    private String filterUrgensi = null;
+    private String filterStatusKelompok = null;
     private int currentPage = 1;
     private int lastPage = 1;
     private boolean isLoading = false;
@@ -52,6 +60,10 @@ public class PerkaraViewModel extends AndroidViewModel {
         return perkarasResult;
     }
 
+    public LiveData<PerkaraSummary> getSummaryResult() {
+        return summaryResult;
+    }
+
     public LiveData<Boolean> getIsPaginating() {
         return isPaginating;
     }
@@ -66,6 +78,26 @@ public class PerkaraViewModel extends AndroidViewModel {
 
     public LiveData<ApiResult<List<com.kejaksaan.reminder.model.Reminder>>> getSlaRemindersResult() {
         return slaRemindersResult;
+    }
+
+    public LiveData<ApiResult<PerkaraResponse>> getDashboardPerkarasResult() {
+        return dashboardPerkarasResult;
+    }
+
+    /**
+     * Memuat halaman tertentu untuk section Monitoring Perkara di Dashboard Kasi PIDUM (paginasi tombol nomor halaman).
+     */
+    public void loadDashboardPerkaraPage(int page, int perPage, String search, String tahap,
+                                         String urgensi, String statusKelompok) {
+        perkaraRepository.getPerkarasFiltered(
+                Math.max(1, page),
+                perPage > 0 ? perPage : null,
+                search,
+                tahap,
+                urgensi,
+                statusKelompok,
+                dashboardPerkarasResult
+        );
     }
 
     public boolean isLoading() {
@@ -100,6 +132,16 @@ public class PerkaraViewModel extends AndroidViewModel {
         perkarasResult.setValue(ApiResult.loading());
 
         fetchPage(1, false);
+    }
+
+    /**
+     * Memuat halaman pertama daftar perkara dengan kombinasi kata kunci dan filter server-side.
+     */
+    public void loadFirstPage(String search, String tahap, String urgensi, String statusKelompok) {
+        this.filterTahap = (tahap != null && !tahap.trim().isEmpty()) ? tahap.trim() : null;
+        this.filterUrgensi = (urgensi != null && !urgensi.trim().isEmpty()) ? urgensi.trim() : null;
+        this.filterStatusKelompok = (statusKelompok != null && !statusKelompok.trim().isEmpty()) ? statusKelompok.trim() : null;
+        loadFirstPage(search);
     }
 
     /**
@@ -144,47 +186,61 @@ public class PerkaraViewModel extends AndroidViewModel {
     }
 
     private void fetchPage(int pageToFetch, boolean isPaginationCall) {
-        MutableLiveData<ApiResult<PerkaraResponse.PerkaraPage>> pageResult = new MutableLiveData<>();
-        pageResult.observeForever(result -> {
-            if (result == null || result.isLoading()) {
-                return;
-            }
-
-            isLoading = false;
-            if (isPaginationCall) {
-                isPaginating.setValue(false);
-            }
-
-            if (result.isSuccess() && result.getData() != null) {
-                PerkaraResponse.PerkaraPage data = result.getData();
-                currentPage = data.getCurrentPage() > 0 ? data.getCurrentPage() : pageToFetch;
-                lastPage = data.getLastPage() > 0 ? data.getLastPage() : 1;
-                isLastPage = currentPage >= lastPage;
-
-                List<Perkara> newItems = data.getData();
-                if (newItems != null && !newItems.isEmpty()) {
-                    for (Perkara item : newItems) {
-                        if (item != null && !existingPerkaraIds.contains(item.getId())) {
-                            existingPerkaraIds.add(item.getId());
-                            accumulatedPerkaras.add(item);
-                        }
-                    }
-                } else {
-                    isLastPage = true;
+        MutableLiveData<ApiResult<PerkaraResponse>> pageResult = new MutableLiveData<>();
+        Observer<ApiResult<PerkaraResponse>> observer = new Observer<ApiResult<PerkaraResponse>>() {
+            @Override
+            public void onChanged(ApiResult<PerkaraResponse> result) {
+                if (result == null || result.isLoading()) {
+                    return;
                 }
+                pageResult.removeObserver(this);
 
-                perkarasResult.setValue(ApiResult.success(new ArrayList<>(accumulatedPerkaras)));
-            } else if (result.isError()) {
-                String errorMsg = result.getMessage() != null ? result.getMessage() : "Gagal memuat data perkara";
+                isLoading = false;
                 if (isPaginationCall) {
-                    paginationError.setValue(errorMsg);
-                } else {
-                    perkarasResult.setValue(ApiResult.error(errorMsg));
+                    isPaginating.setValue(false);
+                }
+
+                if (result.isSuccess() && result.getData() != null) {
+                    PerkaraResponse response = result.getData();
+                    if (response.getSummary() != null) {
+                        summaryResult.setValue(response.getSummary());
+                    }
+
+                    PerkaraResponse.PerkaraPage data = response.getData();
+                    if (data != null) {
+                        currentPage = data.getCurrentPage() > 0 ? data.getCurrentPage() : pageToFetch;
+                        lastPage = data.getLastPage() > 0 ? data.getLastPage() : 1;
+                        isLastPage = currentPage >= lastPage;
+
+                        List<Perkara> newItems = data.getData();
+                        if (newItems != null && !newItems.isEmpty()) {
+                            for (Perkara item : newItems) {
+                                if (item != null && !existingPerkaraIds.contains(item.getId())) {
+                                    existingPerkaraIds.add(item.getId());
+                                    accumulatedPerkaras.add(item);
+                                }
+                            }
+                        } else {
+                            isLastPage = true;
+                        }
+                    } else {
+                        isLastPage = true;
+                    }
+
+                    perkarasResult.setValue(ApiResult.success(new ArrayList<>(accumulatedPerkaras)));
+                } else if (result.isError()) {
+                    String errorMsg = result.getMessage() != null ? result.getMessage() : "Gagal memuat data perkara";
+                    if (isPaginationCall) {
+                        paginationError.setValue(errorMsg);
+                    } else {
+                        perkarasResult.setValue(ApiResult.error(errorMsg));
+                    }
                 }
             }
-        });
+        };
+        pageResult.observeForever(observer);
 
-        perkaraRepository.getPerkaras(pageToFetch, searchKeyword, pageResult);
+        perkaraRepository.getPerkarasFiltered(pageToFetch, searchKeyword, filterTahap, filterUrgensi, filterStatusKelompok, pageResult);
     }
 
     // ─── Profil & Reminders ──────────────────────────────────────────────────────

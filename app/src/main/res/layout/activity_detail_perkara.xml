@@ -187,6 +187,107 @@
                                 android:textSize="12sp"
                                 tools:text="Polsek Tanjung Karang Barat" />
                         </LinearLayout>
+
+                        <!-- Tersangka -->
+                        <LinearLayout
+                            android:id="@+id/layoutTersangkaDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Tersangka:"
+                                android:textColor="#64748B"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvTersangkaDetail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="#334155"
+                                android:textSize="12sp"
+                                tools:text="Budi Santoso, Agus P." />
+                        </LinearLayout>
+
+                        <!-- Tim Jaksa Penanggung Jawab -->
+                        <LinearLayout
+                            android:id="@+id/layoutJaksaDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Tim Jaksa:"
+                                android:textColor="#64748B"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvJaksaDetail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="#0F172A"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                tools:text="Budi Santoso, S.H." />
+
+                            <TextView
+                                android:id="@+id/tvBadgeTanpaJaksaDetail"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:background="@drawable/bg_badge_pill"
+                                android:backgroundTint="#FEF3C7"
+                                android:paddingHorizontal="10dp"
+                                android:paddingVertical="4dp"
+                                android:text="Belum Ditunjuk Jaksa (Menunggu P-16)"
+                                android:textColor="#B45309"
+                                android:textSize="11sp"
+                                android:textStyle="bold"
+                                android:visibility="gone" />
+                        </LinearLayout>
+
+                        <!-- Status Reminder -->
+                        <LinearLayout
+                            android:id="@+id/layoutReminderStatusDetail"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:orientation="vertical"
+                            android:visibility="gone"
+                            tools:visibility="visible">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="Status Reminder:"
+                                android:textColor="#64748B"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvReminderStatusDetail"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:textColor="#0D9488"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                tools:text="H-3 • Tenggat: 2026-12-10" />
+                        </LinearLayout>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
 

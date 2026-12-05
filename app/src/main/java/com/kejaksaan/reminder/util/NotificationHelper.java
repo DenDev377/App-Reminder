@@ -159,18 +159,21 @@ public class NotificationHelper {
             PendingIntent openPendingIntent = PendingIntent.getActivity(context, requestCode + 1, openIntent, pendingFlags);
             builder.addAction(R.drawable.ic_perkara, "Buka Perkara", openPendingIntent);
 
-            // Tombol 2: Tunda 2 Jam (Snooze)
-            Intent snoozeIntent = new Intent(context, NotificationActionReceiver.class);
-            snoozeIntent.setAction(NotificationActionReceiver.ACTION_SNOOZE);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId > 0 ? notificationId : requestCode);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_PERKARA_ID, perkaraId);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_NOMOR_PERKARA, nomorPerkara);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_TITLE, title);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_BODY, body);
-            snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_SNOOZE_HOURS, 2);
+            // Tombol 2: Tunda 2 Jam (Snooze) — hanya untuk role operasional Jaksa, bukan read-only Kasi PIDUM
+            boolean isKasiPidum = new SessionManager(context).isKasiPidum();
+            if (!isKasiPidum) {
+                Intent snoozeIntent = new Intent(context, NotificationActionReceiver.class);
+                snoozeIntent.setAction(NotificationActionReceiver.ACTION_SNOOZE);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_NOTIFICATION_ID, notificationId > 0 ? notificationId : requestCode);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_PERKARA_ID, perkaraId);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_NOMOR_PERKARA, nomorPerkara);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_TITLE, title);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_BODY, body);
+                snoozeIntent.putExtra(NotificationActionReceiver.EXTRA_SNOOZE_HOURS, 2);
 
-            PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(context, requestCode + 2, snoozeIntent, pendingFlags);
-            builder.addAction(R.drawable.ic_alarm, "Tunda 2 Jam", snoozePendingIntent);
+                PendingIntent snoozePendingIntent = PendingIntent.getBroadcast(context, requestCode + 2, snoozeIntent, pendingFlags);
+                builder.addAction(R.drawable.ic_alarm, "Tunda 2 Jam", snoozePendingIntent);
+            }
         }
 
         NotificationManagerCompat manager = NotificationManagerCompat.from(context);

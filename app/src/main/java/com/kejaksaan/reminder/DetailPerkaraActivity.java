@@ -33,6 +33,7 @@ import com.kejaksaan.reminder.adapter.PerkaraTimelineAdapter;
 import com.kejaksaan.reminder.model.AvailableActionsResponse;
 import com.kejaksaan.reminder.model.GenericResponse;
 import com.kejaksaan.reminder.model.Perkara;
+import com.kejaksaan.reminder.model.PerkaraSingleResponse;
 import com.kejaksaan.reminder.model.PerkaraTimeline;
 import com.kejaksaan.reminder.model.PerkaraTimelineResponse;
 import com.kejaksaan.reminder.model.WorkflowAction;
@@ -61,8 +62,16 @@ public class DetailPerkaraActivity extends AppCompatActivity {
     private TextView tvStatusSaatIni;
     private LinearLayout layoutPenyidik;
     private TextView tvPenyidik;
+    private LinearLayout layoutTersangkaDetail;
+    private TextView tvTersangkaDetail;
+    private LinearLayout layoutJaksaDetail;
+    private TextView tvJaksaDetail;
+    private TextView tvBadgeTanpaJaksaDetail;
+    private LinearLayout layoutReminderStatusDetail;
+    private TextView tvReminderStatusDetail;
 
     // Section Aksi Perkara Views
+    private View layoutAksiSection;
     private TextView tvActionCountBadge;
     private ProgressBar pbActionsLoading;
     private LinearLayout layoutActionCardsContainer;
@@ -83,6 +92,7 @@ public class DetailPerkaraActivity extends AppCompatActivity {
     private PerkaraTimelineAdapter adapter;
     private TimelineViewModel viewModel;
     private AlertDialog activeActionDialog = null;
+    private boolean isKasiPidum = false;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -108,6 +118,7 @@ public class DetailPerkaraActivity extends AppCompatActivity {
             finish();
             return;
         }
+        isKasiPidum = sessionManager.isKasiPidum();
 
         if (perkaraId <= 0) {
             Toast.makeText(this, "ID Perkara tidak valid", Toast.LENGTH_SHORT).show();
@@ -179,14 +190,26 @@ public class DetailPerkaraActivity extends AppCompatActivity {
         tvStatusSaatIni    = findViewById(R.id.tvStatusSaatIni);
         layoutPenyidik     = findViewById(R.id.layoutPenyidik);
         tvPenyidik         = findViewById(R.id.tvPenyidik);
+        layoutTersangkaDetail      = findViewById(R.id.layoutTersangkaDetail);
+        tvTersangkaDetail          = findViewById(R.id.tvTersangkaDetail);
+        layoutJaksaDetail          = findViewById(R.id.layoutJaksaDetail);
+        tvJaksaDetail              = findViewById(R.id.tvJaksaDetail);
+        tvBadgeTanpaJaksaDetail    = findViewById(R.id.tvBadgeTanpaJaksaDetail);
+        layoutReminderStatusDetail = findViewById(R.id.layoutReminderStatusDetail);
+        tvReminderStatusDetail     = findViewById(R.id.tvReminderStatusDetail);
 
         // Section Aksi Perkara Views
+        layoutAksiSection          = findViewById(R.id.layoutAksiSection);
         tvActionCountBadge         = findViewById(R.id.tvActionCountBadge);
         pbActionsLoading           = findViewById(R.id.pbActionsLoading);
         layoutActionCardsContainer = findViewById(R.id.layoutActionCardsContainer);
         cardEmptyAction            = findViewById(R.id.cardEmptyAction);
         tvEmptyActionTitle         = findViewById(R.id.tvEmptyActionTitle);
         tvEmptyActionDesc          = findViewById(R.id.tvEmptyActionDesc);
+
+        if (isKasiPidum && layoutAksiSection != null) {
+            layoutAksiSection.setVisibility(View.GONE);
+        }
 
         // Timeline Views
         swipeRefresh       = findViewById(R.id.swipeRefresh);
@@ -262,6 +285,13 @@ public class DetailPerkaraActivity extends AppCompatActivity {
     private void setupViewModel() {
         viewModel = new ViewModelProvider(this).get(TimelineViewModel.class);
 
+        // 0. Observer Detail Perkara (GET /api/perkara/{id}) untuk melengkapi informasi tersangka, tim jaksa, reminder
+        viewModel.getPerkaraDetailResult().observe(this, result -> {
+            if (result != null && result.isSuccess() && result.getData() != null && result.getData().getData() != null) {
+                bindCaseHeader(result.getData().getData());
+            }
+        });
+
         // 1. Observer Riwayat Timeline Perkara
         viewModel.getPerkaraTimelineResult().observe(this, result -> {
             if (result == null) return;
@@ -335,17 +365,29 @@ public class DetailPerkaraActivity extends AppCompatActivity {
             if (result == null) return;
 
             if (result.isLoading()) {
-                pbActionsLoading.setVisibility(View.VISIBLE);
-                cardEmptyAction.setVisibility(View.GONE);
+                if (isKasiPidum) {
+                    if (layoutAksiSection != null) layoutAksiSection.setVisibility(View.GONE);
+                } else {
+                    pbActionsLoading.setVisibility(View.VISIBLE);
+                    cardEmptyAction.setVisibility(View.GONE);
+                }
             } else if (result.isSuccess()) {
                 pbActionsLoading.setVisibility(View.GONE);
                 AvailableActionsResponse body = result.getData();
 
-                if (body != null && body.getData() != null && !body.getData().isEmpty() && body.isCanExecute()) {
+                if (!isKasiPidum && body != null && body.isCanExecute() && body.getData() != null && !body.getData().isEmpty()) {
+                    if (layoutAksiSection != null) layoutAksiSection.setVisibility(View.VISIBLE);
                     List<WorkflowAction> actions = body.getData();
                     tvActionCountBadge.setVisibility(View.VISIBLE);
                     tvActionCountBadge.setText(actions.size() + " Aksi Tersedia");
                     populateActionCards(actions);
+                } else if (isKasiPidum) {
+                    // Mode Monitoring Read-Only Kasi PIDUM: sembunyikan section tombol aksi sepenuhnya tanpa pesan error
+                    if (layoutAksiSection != null) layoutAksiSection.setVisibility(View.GONE);
+                    tvActionCountBadge.setVisibility(View.GONE);
+                    layoutActionCardsContainer.removeAllViews();
+                    layoutActionCardsContainer.setVisibility(View.GONE);
+                    cardEmptyAction.setVisibility(View.GONE);
                 } else {
                     tvActionCountBadge.setVisibility(View.GONE);
                     layoutActionCardsContainer.removeAllViews();
@@ -366,6 +408,11 @@ public class DetailPerkaraActivity extends AppCompatActivity {
 
                 if (errorMsg.contains("UNAUTHORIZED:401")) {
                     handleUnauthorized();
+                    return;
+                }
+
+                if (isKasiPidum) {
+                    if (layoutAksiSection != null) layoutAksiSection.setVisibility(View.GONE);
                     return;
                 }
 
@@ -623,11 +670,49 @@ public class DetailPerkaraActivity extends AppCompatActivity {
         } else {
             layoutPenyidik.setVisibility(View.GONE);
         }
+
+        if (layoutTersangkaDetail != null && tvTersangkaDetail != null) {
+            if (perkara.getTersangkas() != null && !perkara.getTersangkas().isEmpty()) {
+                layoutTersangkaDetail.setVisibility(View.VISIBLE);
+                tvTersangkaDetail.setText(perkara.getTersangkaNames());
+            } else if (isKasiPidum && layoutTersangkaDetail.getVisibility() != View.VISIBLE) {
+                layoutTersangkaDetail.setVisibility(View.GONE);
+            }
+        }
+
+        if (layoutJaksaDetail != null && tvJaksaDetail != null && tvBadgeTanpaJaksaDetail != null) {
+            String jaksaNames = perkara.getJaksaNames();
+            if (jaksaNames != null && !jaksaNames.isEmpty()) {
+                layoutJaksaDetail.setVisibility(View.VISIBLE);
+                tvJaksaDetail.setVisibility(View.VISIBLE);
+                tvJaksaDetail.setText(jaksaNames);
+                tvBadgeTanpaJaksaDetail.setVisibility(View.GONE);
+            } else if (isKasiPidum) {
+                layoutJaksaDetail.setVisibility(View.VISIBLE);
+                tvJaksaDetail.setVisibility(View.GONE);
+                tvBadgeTanpaJaksaDetail.setVisibility(View.VISIBLE);
+            }
+        }
+
+        if (layoutReminderStatusDetail != null && tvReminderStatusDetail != null) {
+            String reminderSummary = perkara.getReminderStatusSummary();
+            if (reminderSummary != null && !reminderSummary.isEmpty()) {
+                layoutReminderStatusDetail.setVisibility(View.VISIBLE);
+                tvReminderStatusDetail.setText(reminderSummary);
+            }
+        }
     }
 
     private void loadAllData() {
+        loadPerkaraDetail();
         loadTimeline();
         loadAvailableActions();
+    }
+
+    private void loadPerkaraDetail() {
+        if (viewModel != null) {
+            viewModel.loadPerkaraDetail(perkaraId);
+        }
     }
 
     private void loadTimeline() {

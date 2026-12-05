@@ -11,6 +11,7 @@ import com.kejaksaan.reminder.model.AvailableActionsResponse;
 import com.kejaksaan.reminder.model.GenericResponse;
 import com.kejaksaan.reminder.model.Perkara;
 import com.kejaksaan.reminder.model.PerkaraResponse;
+import com.kejaksaan.reminder.model.PerkaraSingleResponse;
 import com.kejaksaan.reminder.model.PerkaraTimelineResponse;
 import com.kejaksaan.reminder.model.ProcessActionRequest;
 import com.kejaksaan.reminder.repository.TimelineRepository;
@@ -31,6 +32,7 @@ public class TimelineViewModel extends AndroidViewModel {
     private final MutableLiveData<String> paginationError = new MutableLiveData<>();
 
     // Per-Perkara Timeline Detail LiveData
+    private final MutableLiveData<ApiResult<PerkaraSingleResponse>> perkaraDetailResult = new MutableLiveData<>();
     private final MutableLiveData<ApiResult<PerkaraTimelineResponse>> perkaraTimelineResult = new MutableLiveData<>();
 
     // Workflow Actions LiveData (Trigger Button SIPETA)
@@ -63,8 +65,16 @@ public class TimelineViewModel extends AndroidViewModel {
         return paginationError;
     }
 
+    public LiveData<ApiResult<PerkaraSingleResponse>> getPerkaraDetailResult() {
+        return perkaraDetailResult;
+    }
+
     public LiveData<ApiResult<PerkaraTimelineResponse>> getPerkaraTimelineResult() {
         return perkaraTimelineResult;
+    }
+
+    public void loadPerkaraDetail(int perkaraId) {
+        repository.getPerkaraDetail(perkaraId, perkaraDetailResult);
     }
 
     public boolean isLoading() {

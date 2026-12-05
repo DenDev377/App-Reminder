@@ -155,6 +155,14 @@ public class PushNotificationItem {
             case "TAHAP_TRANSITION":
             case "PERKARA_PROGRES":
                 return "PROGRES TAHAP";
+            case "STAGE_CORRECTION":
+                return "KOREKSI TAHAP";
+            case "PERKARA_BARU_TANPA_JAKSA":
+                return "BELUM P-16";
+            case "JAKSA_ASSIGNED":
+                return "JAKSA DITUNJUK";
+            case "BERITA_PUBLISHED":
+                return "BERITA BARU";
             case "REMINDER_H0":
                 return "HARI INI (H-0)";
             case "REMINDER_OVERDUE":

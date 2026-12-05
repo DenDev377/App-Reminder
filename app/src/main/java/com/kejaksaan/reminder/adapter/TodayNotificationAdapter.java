@@ -228,7 +228,31 @@ public class TodayNotificationAdapter extends RecyclerView.Adapter<RecyclerView.
             int badgeBgColor;
             int badgeTextColor;
 
-            if (event.contains("STAGE") || event.contains("PROGRES") || event.contains("TAHAP")) {
+            if (event.contains("TANPA_JAKSA")) {
+                iconBgColor = Color.parseColor("#FFFBEB");
+                iconColor = Color.parseColor("#D97706");
+                badgeBgColor = Color.parseColor("#FEF3C7");
+                badgeTextColor = Color.parseColor("#92400E");
+                imgPushIcon.setImageResource(R.drawable.ic_perkara);
+            } else if (event.contains("JAKSA_ASSIGNED")) {
+                iconBgColor = Color.parseColor("#E6FFFA");
+                iconColor = Color.parseColor("#00897B");
+                badgeBgColor = Color.parseColor("#CCFBF1");
+                badgeTextColor = Color.parseColor("#115E59");
+                imgPushIcon.setImageResource(R.drawable.ic_check_circle);
+            } else if (event.contains("CORRECTION")) {
+                iconBgColor = Color.parseColor("#FFF7ED");
+                iconColor = Color.parseColor("#EA580C");
+                badgeBgColor = Color.parseColor("#FFEDD5");
+                badgeTextColor = Color.parseColor("#9A3412");
+                imgPushIcon.setImageResource(R.drawable.ic_notification);
+            } else if (event.contains("BERITA")) {
+                iconBgColor = Color.parseColor("#F0F9FF");
+                iconColor = Color.parseColor("#0284C7");
+                badgeBgColor = Color.parseColor("#E0F2FE");
+                badgeTextColor = Color.parseColor("#075985");
+                imgPushIcon.setImageResource(R.drawable.ic_berita);
+            } else if (event.contains("STAGE") || event.contains("PROGRES") || event.contains("TAHAP")) {
                 iconBgColor = Color.parseColor("#ECFDF5");
                 iconColor = Color.parseColor("#059669");
                 badgeBgColor = Color.parseColor("#D1FAE5");
